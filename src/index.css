@@ -1202,13 +1202,19 @@ body::after {
 .welcome-orbit-dot { width: 14px; height: 14px; background: linear-gradient(135deg, #ff73df, #d10da5); box-shadow: 0 0 16px rgb(241 38 195 / 82%); }
 .welcome-orbit-dot-left { top: 79px; left: 18px; }
 .welcome-orbit-dot-right { top: 28px; right: 31px; }
-.welcome-tagline { color: #652276; font-size: 11.5px; letter-spacing: .19em; }
+.welcome-tagline {
+  color: #652276;
+  font-size: 11.5px;
+  letter-spacing: .19em;
+  text-shadow: 0 1px 9px rgb(255 255 255 / 96%);
+}
 .welcome-title {
   background-image: linear-gradient(105deg, #310a4a 4%, #68217f 44%, #c71a8a 82%, #ea299e 100%);
   background-size: 220% 100%;
+  filter: drop-shadow(0 2px 11px rgb(255 255 255 / 84%));
   animation: welcome-rise .62s .36s var(--ease-out) both, headline-sheen 8s 1.4s ease-in-out infinite;
 }
-.welcome > p:not(.welcome-tagline) { color: #56335f; }
+.welcome > p:not(.welcome-tagline) { color: #56335f; text-shadow: 0 1px 8px rgb(255 255 255 / 92%); }
 .welcome-badge { box-shadow: 0 8px 22px rgb(175 38 171 / 19%), inset 0 1px 0 #fff; }
 .welcome-badge:first-child { background: linear-gradient(110deg, #d31a93, #a212ad 58%, #7528ca) padding-box; box-shadow: 0 9px 23px rgb(206 27 157 / 32%), inset 0 1px 0 rgb(255 255 255 / 30%); }
 .welcome-badge:hover { transform: translateY(-4px) scale(1.035); box-shadow: 0 13px 28px rgb(213 31 173 / 27%); }
