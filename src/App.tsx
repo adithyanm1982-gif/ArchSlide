@@ -217,6 +217,7 @@ export default function App() {
     replaceMessageId?: string,
     context: GenerationTurn[] = [],
     currentCode?: string,
+    currentTitle?: string,
   ) => {
     controllers.current.get(chatId)?.abort();
     const controller = new AbortController();
@@ -228,6 +229,7 @@ export default function App() {
         prompt: userMessage.text,
         context,
         currentCode,
+        currentTitle,
         image: imageFile,
         signal: controller.signal,
       });
@@ -278,12 +280,13 @@ export default function App() {
   const sendPrompt = (prompt: string) => {
     const context = toGenerationContext(activeChat?.messages ?? []);
     const currentCode = latestDiagram?.code;
+    const currentTitle = latestDiagram?.title;
     const { chatId, userMessage } = addUserMessage(prompt, image);
     const file = image?.file;
     setImage(null);
     setDownloadError(null);
     setDownloadStatus(null);
-    void generateReply(chatId, userMessage, file, undefined, context, currentCode);
+    void generateReply(chatId, userMessage, file, undefined, context, currentCode, currentTitle);
   };
 
   const regenerate = (assistant: ChatMessage) => {
@@ -293,8 +296,10 @@ export default function App() {
       const userIndex = activeChat.messages.findIndex((message) => message.id === userMessage.id);
       const contextMessages = activeChat.messages.slice(0, userIndex);
       const context = toGenerationContext(contextMessages);
-      const currentCode = contextMessages.slice().reverse()
-        .find((message) => message.role === 'assistant' && message.code)?.code;
+      const previousDiagram = contextMessages.slice().reverse()
+        .find((message) => message.role === 'assistant' && message.code);
+      const currentCode = previousDiagram?.code;
+      const currentTitle = assistant.title ?? previousDiagram?.title;
       void generateReply(
         activeChat.id,
         userMessage,
@@ -302,6 +307,7 @@ export default function App() {
         assistant.id,
         context,
         currentCode,
+        currentTitle,
       );
     }
   };

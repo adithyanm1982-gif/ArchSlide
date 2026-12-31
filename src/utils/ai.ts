@@ -10,6 +10,7 @@ export interface GenerateInput {
   prompt: string;
   context?: GenerationTurn[];
   currentCode?: string;
+  currentTitle?: string;
   image?: File;
   signal: AbortSignal;
 }
@@ -21,11 +22,38 @@ export interface GenerateResult {
 
 const ENDPOINT = import.meta.env?.VITE_API_URL || '/api/generate';
 const TIMEOUT_MS = 25_000;
+const STYLE_ONLY_PREFIX = /^(?:(?:please|can you|could you)\s+)?(?:i want\s+(?:it|this|the diagram)\s+(?:to be\s+)?|(?:make|keep)\s+(?:it|this|the diagram)\s+|use\s+(?:a\s+|an\s+)?|switch\s+(?:it\s+)?to\s+|apply\s+(?:a\s+)?|change\s+(?:the\s+)?(?:colors?|palette|theme|layout|direction)\s+|set\s+(?:the\s+)?(?:layout|direction)\s+|orient\s+(?:it|the diagram)\s+|add\s+(?:softer|rounded|smooth)\s+(?:edges|corners)\b)/i;
+const STYLE_CUE = /\b(?:colorful|vibrant|colors?|palette|pastel|dark|blue|purple|red|green|vertical|horizontal|top[- ]to[- ]bottom|left[- ]to[- ]right|layout|softer edges|rounded corners|minimalist|modern|clean)\b/i;
+const STRUCTURE_CHANGE = /\b(?:add|remove|delete|insert|include|exclude|replace|rename|connect|disconnect)\s+(?!softer\s+edges\b|rounded\s+corners\b)/i;
+const TITLE_STYLE_PREFIX = /^(Colorful|Vibrant|Horizontal|Vertical|Dark|Modern|Clean|Pastel|Minimalist)\s+(.+)$/i;
+const DOMAIN_TITLE = /^(?:clean architecture|dark matter|vertical farming|modern art|modern architecture)\b/i;
+const EXPLICIT_TITLE_REQUEST = /\b(?:rename|retitle|change|update|set)\s+(?:the\s+)?title\b|\btitle\s+(?:to|should be)\b/i;
+
+function isStyleOnlyFollowUp(prompt: string): boolean {
+  const cleanPrompt = prompt.replace(/\s+/g, ' ').trim();
+  return STYLE_ONLY_PREFIX.test(cleanPrompt)
+    && STYLE_CUE.test(cleanPrompt)
+    && !STRUCTURE_CHANGE.test(cleanPrompt);
+}
+
+function normalizeTitle(title: string, prompt: string, currentTitle?: string): string {
+  const cleanTitle = title.trim().slice(0, 120);
+  if (currentTitle && isStyleOnlyFollowUp(prompt)) return currentTitle;
+  if (!cleanTitle || EXPLICIT_TITLE_REQUEST.test(prompt)) return cleanTitle;
+
+  const stylePrefix = cleanTitle.match(TITLE_STYLE_PREFIX);
+  if (!stylePrefix || DOMAIN_TITLE.test(cleanTitle)) return cleanTitle;
+  const [, adjective, subject] = stylePrefix;
+  const existingTitle = currentTitle?.trim();
+  if (existingTitle && subject.toLowerCase() === existingTitle.toLowerCase()) return existingTitle;
+  return new RegExp(`\\b${adjective}\\b`, 'i').test(prompt) ? subject.trim() : cleanTitle;
+}
 
 interface GenerateBody {
   prompt: string;
   context?: GenerationTurn[];
   currentCode?: string;
+  currentTitle?: string;
   repairError?: string;
   referenceImage?: { name: string; mimeType: string; dataBase64: string };
 }
@@ -62,7 +90,7 @@ async function requestDiagram(body: GenerateBody, signal: AbortSignal): Promise<
 }
 
 export async function generateDiagram({
-  prompt, context, currentCode, image, signal,
+  prompt, context, currentCode, currentTitle, image, signal,
 }: GenerateInput): Promise<GenerateResult> {
   const cleanPrompt = prompt.trim();
   if (!cleanPrompt) throw new Error('Describe the diagram you want, then try again.');
@@ -82,6 +110,7 @@ export async function generateDiagram({
       prompt: cleanPrompt,
       ...(context?.length ? { context } : {}),
       ...(currentCode ? { currentCode } : {}),
+      ...(currentTitle ? { currentTitle } : {}),
     };
     if (image) {
       body.referenceImage = {
@@ -106,7 +135,8 @@ export async function generateDiagram({
         throw new Error('The generated Mermaid syntax could not be repaired automatically. Please try again.');
       }
     }
-    return { code, ...(result.title ? { title: result.title } : {}) };
+    const title = normalizeTitle(result.title ?? '', cleanPrompt, currentTitle);
+    return { code, ...(title ? { title } : {}) };
   } catch (reason) {
     if (signal.aborted) throw reason;
     if (timedOut) throw new Error('The AI service took longer than 25 seconds. Please try again.');
