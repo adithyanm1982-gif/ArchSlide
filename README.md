@@ -24,7 +24,7 @@ Locally, the Gemini server listens only on `127.0.0.1:8787`; Vite proxies `/api`
 
 ## Deploy to Render
 
-This repository includes `render.yaml` for a single Node web service. Render runs `npm ci && npm run build`, then starts `npm run server`. The Node server serves the built `dist/` app and `/api/generate` from the same origin; Render supplies `PORT`, and the service binds to `0.0.0.0`.
+This repository includes `render.yaml` for a single Node web service. Render runs `npm ci --include=dev && npm run build`, then starts `npm run server`. Including dev dependencies is required because Vite and TypeScript are build tools, even when `NODE_ENV=production` is set. The Node server serves the built `dist/` app and `/api/generate` from the same origin; Render supplies `PORT`, and the service binds to `0.0.0.0`.
 
 Create the Blueprint from this repository in Render. Set the required `GEMINI_API_KEY` secret when prompted. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`; change it in the Render service environment only if you want another supported model. Do not set either variable with a `VITE_` prefix. Do not add a manual `PORT` value; Render provides it.
 
