@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ChatSidebar from './components/ChatSidebar';
 import Composer from './components/Composer';
 import Conversation from './components/Conversation';
@@ -14,8 +14,6 @@ import {
 } from './utils/chats';
 import { exportJpeg, exportPng, exportSvg, exportWebp, exportZip } from './utils/export';
 import { parseError } from './utils/mermaid';
-import { loadUiTheme, saveUiTheme } from './utils/uiTheme';
-import type { UiThemeId } from './data/uiThemes';
 
 const makeId = () => crypto.randomUUID();
 const DOWNLOAD_LABELS: Record<DownloadFormat, string> = {
@@ -40,8 +38,6 @@ function titleFromPrompt(prompt: string): string {
 
 export default function App() {
   const [chatState, setChatState] = useState(loadChatState);
-  const [uiTheme, setUiTheme] = useState<UiThemeId>(loadUiTheme);
-  const [uiThemeStorageError, setUiThemeStorageError] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     !window.matchMedia('(max-width: 700px)').matches);
   const [image, setImage] = useState<ReferenceImage | null>(null);
@@ -71,14 +67,6 @@ export default function App() {
   useEffect(() => {
     setStorageError(!saveChatState(chatState));
   }, [chatState]);
-
-  useLayoutEffect(() => {
-    document.documentElement.dataset.theme = uiTheme;
-  }, [uiTheme]);
-
-  useEffect(() => {
-    setUiThemeStorageError(!saveUiTheme(uiTheme));
-  }, [uiTheme]);
 
   useEffect(() => {
     if (!image) return;
@@ -369,13 +357,10 @@ export default function App() {
       <main className="main-area">
         <Header
           title={title}
-          uiTheme={uiTheme}
-          themeStorageError={uiThemeStorageError}
           canDownload={Boolean(latestDiagram && renderedDiagram?.messageId === latestDiagram.id)}
           downloadError={downloadError}
           downloadStatus={downloadStatus}
           onToggleSidebar={() => setSidebarOpen((open) => !open)}
-          onUiThemeChange={setUiTheme}
           onDownload={(format) => { void download(format); }}
         />
         {storageError && (

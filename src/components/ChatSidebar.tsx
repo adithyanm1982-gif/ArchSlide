@@ -43,8 +43,12 @@ export default function ChatSidebar({
         </div>
         <button type="button" className="new-chat" onClick={onNew}>
           <span aria-hidden="true">＋</span> New Diagram
+          <svg className="new-chat-arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6" /></svg>
         </button>
-        <div className="history-heading">Recent</div>
+        <div className="history-heading">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.5h12v9H9l-3.5 2v-2H4z" /><path d="M7 8.5h6M7 11h4" /></svg>
+          Recent
+        </div>
         <nav className="history-list" aria-label="Conversations">
           {orderedChats.map((chat) => (
             <div className={`history-item${chat.id === activeChatId ? ' active' : ''}`} key={chat.id}>
@@ -96,7 +100,20 @@ export default function ChatSidebar({
           ))}
           {orderedChats.length === 0 && <p className="history-empty">Your diagrams will appear here.</p>}
         </nav>
-        <div className="sidebar-foot">Private to this browser</div>
+        <div className="sidebar-architecture" aria-hidden="true">
+          <svg viewBox="0 0 220 190" fill="none">
+            <path className="architecture-plane" d="m110 20 86 48-86 49-86-49 86-49Z" />
+            <path className="architecture-face" d="m24 68 86 49v37L24 105V68Zm172 0-86 49v37l86-49V68Z" />
+            <path className="architecture-edge" d="m110 20 86 48v37l-86 49-86-49V68l86-48Z" />
+            <path className="architecture-layer" d="m46 112 64 37 64-37M60 130l50 29 50-29" />
+            <path className="architecture-core" d="m110 53 34 19-34 20-34-20 34-19Zm-34 19v27l34 19V92m34-20v27l-34 19" />
+            <circle cx="110" cy="72" r="5" />
+          </svg>
+        </div>
+        <div className="sidebar-foot">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 16 5v4.6c0 3.8-2.5 6.5-6 7.9-3.5-1.4-6-4.1-6-7.9V5l6-2.5Z" /><path d="m7.5 10 1.7 1.7 3.5-3.5" /></svg>
+          Private to this browser
+        </div>
       </aside>
     </>
   );

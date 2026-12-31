@@ -104,32 +104,63 @@ export default function Conversation({
   if (messages.length === 0) {
     return (
       <section className="welcome" aria-label="Start a diagram">
-        <div className="welcome-decor welcome-decor-left" aria-hidden="true">
-          <svg viewBox="0 0 180 140" fill="none">
-            <path d="M12 100h42l18-18h40l18-18h38M30 35h34l14 14h30" />
-            <circle cx="12" cy="100" r="4" /><circle cx="54" cy="100" r="4" />
-            <circle cx="112" cy="82" r="4" /><circle cx="168" cy="64" r="4" />
-            <path d="m23 21 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z" />
+        <div className="welcome-backdrop-art" aria-hidden="true">
+          <svg viewBox="0 0 1600 680" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="studio-flow-pink" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#f725b5" stopOpacity=".05" />
+                <stop offset=".52" stopColor="#dd2cab" stopOpacity=".76" />
+                <stop offset="1" stopColor="#8b35e6" stopOpacity=".1" />
+              </linearGradient>
+              <linearGradient id="studio-panel-glass" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#fff" stopOpacity=".52" />
+                <stop offset="1" stopColor="#ef9bff" stopOpacity=".12" />
+              </linearGradient>
+            </defs>
+            <g className="studio-flow">
+              <path d="M-50 150c125-10 143 84 272 27s169-82 282-26 187 38 280-13 169-53 276 6 191 67 326 1 159-30 262-4" />
+              <path d="M-70 183c125-10 143 84 272 27s169-82 282-26 187 38 280-13 169-53 276 6 191 67 326 1 159-30 262-4" />
+              <path d="M-60 210c119 6 153 67 282 10s169-82 282-26 187 38 280-13 169-53 276 6 191 67 326 1 159-30 262-4" />
+              <path d="M0 310c106-44 172-35 276-3m770 0c104-32 170-41 276 3" />
+              <circle cx="220" cy="177" r="7" />
+              <circle cx="636" cy="151" r="5" />
+              <circle cx="962" cy="157" r="5" />
+              <circle cx="1391" cy="181" r="7" />
+            </g>
+            <g className="studio-glass-panel" transform="translate(62 310)">
+              <path className="panel-face" d="m26 13 145 34q13 3 13 16v111q0 13-13 9L26 148q-13-3-13-16V27q0-17 13-14Z" />
+              <path className="panel-edge" d="m25 28 142 33v92L25 120Z" />
+              <path className="panel-detail" d="m42 101 24-22 22 17 20-30 37 42M44 111l27-7 18 10 25-22 28 12" />
+              <path className="panel-detail" d="m47 53 24 6m-24 8 40 10" />
+              <circle cx="111" cy="91" r="4" />
+            </g>
+            <g className="studio-glass-panel" transform="translate(1538 310) scale(-1 1)">
+              <path className="panel-face" d="m26 13 145 34q13 3 13 16v111q0 13-13 9L26 148q-13-3-13-16V27q0-17 13-14Z" />
+              <path className="panel-edge" d="m25 28 142 33v92L25 120Z" />
+              <path className="panel-detail" d="m42 101 24-22 22 17 20-30 37 42M44 111l27-7 18 10 25-22 28 12" />
+              <path className="panel-detail" d="m47 53 24 6m-24 8 40 10" />
+              <circle cx="111" cy="91" r="4" />
+            </g>
           </svg>
-        </div>
-        <div className="welcome-decor welcome-decor-right" aria-hidden="true">
-          <svg viewBox="0 0 180 140" fill="none">
-            <path d="M168 100h-42l-18-18H68L50 64H12M150 35h-34l-14 14H72" />
-            <circle cx="168" cy="100" r="4" /><circle cx="126" cy="100" r="4" />
-            <circle cx="68" cy="82" r="4" /><circle cx="12" cy="64" r="4" />
-            <circle cx="145" cy="30" r="12" /><circle cx="145" cy="30" r="4" />
-          </svg>
+          <span className="studio-spark studio-spark-one" />
+          <span className="studio-spark studio-spark-two" />
+          <span className="studio-spark studio-spark-three" />
         </div>
         <div className="welcome-logo-shell">
+          <span className="welcome-orbit welcome-orbit-outer" aria-hidden="true" />
+          <span className="welcome-orbit welcome-orbit-inner" aria-hidden="true" />
+          <span className="welcome-orbit-dot welcome-orbit-dot-left" aria-hidden="true" />
+          <span className="welcome-orbit-dot welcome-orbit-dot-right" aria-hidden="true" />
           <span className="welcome-logo-halo" aria-hidden="true" />
           <Logo className="welcome-logo" />
         </div>
         <p className="welcome-tagline">Precision Architecture &amp; Technical Image Generation</p>
         <h2 className="welcome-title">What would you like to diagram?</h2>
         <p>Describe the idea in your own words. ArchSlide will turn it into a clear, editable diagram.</p>
-        <span className="welcome-badge">
-          Instant Vector Clarity <span aria-hidden="true">•</span> Built for Hackathons &amp; Professionals
-        </span>
+        <div className="welcome-badges">
+          <span className="welcome-badge"><i aria-hidden="true" />Instant Vector Clarity</span>
+          <span className="welcome-badge"><i aria-hidden="true" />Built for Hackathons &amp; Professionals</span>
+        </div>
         <div className="welcome-capabilities" aria-label="Diagram features">
           <span><i aria-hidden="true" />ELK Auto-Layout</span>
           <span><i aria-hidden="true" />Vector Exact</span>
@@ -142,6 +173,9 @@ export default function Conversation({
                 <svg viewBox="0 0 24 24">{example.icon}</svg>
               </span>
               <span className="prompt-text">{example.text}</span>
+              <span className="prompt-arrow" aria-hidden="true">
+                <svg viewBox="0 0 20 20"><path d="M4 10h11m-4-4 4 4-4 4" /></svg>
+              </span>
             </button>
           ))}
         </div>
