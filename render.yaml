@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: archslide
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: "npm ci && npm run build"
+    startCommand: npm run server
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "true"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite

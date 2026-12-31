@@ -1,18 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
+import { UI_THEME_OPTIONS, type UiThemeId } from '../data/uiThemes';
 
 export type DownloadFormat = 'png' | 'jpeg' | 'webp' | 'svg' | 'zip';
 
 interface Props {
   title: string;
+  uiTheme: UiThemeId;
+  themeStorageError: boolean;
   canDownload: boolean;
   downloadError: string | null;
   downloadStatus: string | null;
   onToggleSidebar: () => void;
+  onUiThemeChange: (theme: UiThemeId) => void;
   onDownload: (format: DownloadFormat) => void;
 }
 
 export default function Header({
-  title, canDownload, downloadError, downloadStatus, onToggleSidebar, onDownload,
+  title, uiTheme, themeStorageError, canDownload, downloadError, downloadStatus,
+  onToggleSidebar, onUiThemeChange, onDownload,
 }: Props) {
   const menuRef = useRef<HTMLDetailsElement>(null);
   const closeTimer = useRef<number | null>(null);
@@ -43,7 +48,26 @@ export default function Header({
       <button type="button" className="icon-button sidebar-toggle" aria-label="Toggle sidebar" onClick={onToggleSidebar}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2" /><path d="M9 4v16" /></svg>
       </button>
-      <h1 className="chat-title" title={title}>{title}</h1>
+      <h1 className="chat-title" title={title}>
+        <span className="live-dot" aria-hidden="true" />
+        <span className="chat-title-text">{title}</span>
+      </h1>
+      <div className="ui-theme-switcher" role="group" aria-label="Workspace color theme">
+        {UI_THEME_OPTIONS.map((theme) => (
+          <button
+            key={theme.id}
+            type="button"
+            className={`theme-choice${uiTheme === theme.id ? ' active' : ''}`}
+            aria-label={`${theme.label} theme`}
+            aria-pressed={uiTheme === theme.id}
+            title={theme.label}
+            onClick={() => onUiThemeChange(theme.id)}
+          >
+            <span className={`theme-swatch swatch-${theme.id}`} aria-hidden="true" />
+          </button>
+        ))}
+        {themeStorageError && <span className="theme-save-error" role="status">Not saved</span>}
+      </div>
       <details
         className={`download-menu${menuClosing ? ' is-closing' : ''}`}
         open={menuOpen}

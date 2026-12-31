@@ -1,8 +1,15 @@
 import 'dotenv/config';
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const HOST = '127.0.0.1';
-const PORT = 8787;
+const HOST = process.env.HOST?.trim() || '127.0.0.1';
+const PORT = Number(process.env.PORT || 8787);
+const PRODUCTION = process.env.NODE_ENV === 'production';
+const TRUST_PROXY = process.env.TRUST_PROXY === 'true';
+const DIST_DIRECTORY = fileURLToPath(new URL('../dist/', import.meta.url));
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_PROMPT_CHARS = 30_000;
@@ -14,6 +21,20 @@ const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 10;
 const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
 const requestTimes = new Map();
+const CONTENT_TYPES = new Map([
+  ['.css', 'text/css; charset=utf-8'],
+  ['.html', 'text/html; charset=utf-8'],
+  ['.ico', 'image/x-icon'],
+  ['.jpeg', 'image/jpeg'],
+  ['.jpg', 'image/jpeg'],
+  ['.js', 'text/javascript; charset=utf-8'],
+  ['.json', 'application/json; charset=utf-8'],
+  ['.png', 'image/png'],
+  ['.svg', 'image/svg+xml'],
+  ['.webp', 'image/webp'],
+  ['.woff', 'font/woff'],
+  ['.woff2', 'font/woff2'],
+]);
 
 const SYSTEM_PROMPT = `You are ArchSlide, an expert technical diagram architect. Translate plain-English requests into accurate, readable Mermaid 11 diagrams.
 
@@ -40,8 +61,70 @@ function sendJson(res, status, data) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
   });
   res.end(JSON.stringify(data));
+}
+
+function getClientIp(req) {
+  const remoteAddress = req.socket.remoteAddress ?? 'unknown';
+  const forwardedFor = req.headers['x-forwarded-for'];
+  if (!TRUST_PROXY || typeof forwardedFor !== 'string') return remoteAddress;
+  const forwardedAddresses = forwardedFor.split(',').map((address) => address.trim()).filter(Boolean);
+  return forwardedAddresses[0] ?? remoteAddress;
+}
+
+async function serveStatic(req, res) {
+  let pathname;
+  try {
+    pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+  } catch {
+    return sendJson(res, 400, { error: 'The requested path is invalid.' });
+  }
+
+  const requestedFile = resolve(DIST_DIRECTORY, `.${pathname}`);
+  const relativePath = relative(DIST_DIRECTORY, requestedFile);
+  if (relativePath === '..' || relativePath.startsWith(`..${sep}`) || isAbsolute(relativePath)) {
+    return sendJson(res, 404, { error: 'File not found.' });
+  }
+
+  let target = requestedFile;
+  let fileInfo;
+  try {
+    fileInfo = await stat(target);
+    if (fileInfo.isDirectory()) {
+      target = resolve(target, 'index.html');
+      fileInfo = await stat(target);
+    }
+  } catch (reason) {
+    if (reason?.code !== 'ENOENT') throw reason;
+    if (extname(pathname)) return sendJson(res, 404, { error: 'File not found.' });
+    target = resolve(DIST_DIRECTORY, 'index.html');
+    fileInfo = await stat(target);
+  }
+
+  if (!fileInfo.isFile()) return sendJson(res, 404, { error: 'File not found.' });
+  const extension = extname(target).toLowerCase();
+  const cacheControl = target.endsWith(`${sep}index.html`)
+    ? 'no-cache'
+    : pathname.startsWith('/assets/')
+      ? 'public, max-age=31536000, immutable'
+      : 'public, max-age=3600';
+  res.writeHead(200, {
+    'Content-Type': CONTENT_TYPES.get(extension) ?? 'application/octet-stream',
+    'Cache-Control': cacheControl,
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+  });
+  if (req.method === 'HEAD') return res.end();
+
+  const file = createReadStream(target);
+  file.on('error', (reason) => {
+    console.error('Static file read failed:', reason);
+    if (res.headersSent) res.destroy(reason);
+    else sendJson(res, 500, { error: 'The requested file could not be served.' });
+  });
+  file.pipe(res);
 }
 
 function isRateLimited(ip) {
@@ -204,22 +287,38 @@ async function generate(body) {
 }
 
 const server = createServer(async (req, res) => {
-  if (req.url !== '/api/generate') return sendJson(res, 404, { error: 'Endpoint not found.' });
-  if (req.method !== 'POST') return sendJson(res, 405, { error: 'Use POST /api/generate.' });
-  if (isRateLimited(req.socket.remoteAddress ?? 'unknown')) {
-    return sendJson(res, 429, { error: 'Too many requests. Wait a minute before trying again.' });
+  const requestPath = new URL(req.url ?? '/', 'http://localhost').pathname;
+  if (requestPath === '/api/generate') {
+    if (req.method !== 'POST') return sendJson(res, 405, { error: 'Use POST /api/generate.' });
+    if (isRateLimited(getClientIp(req))) {
+      return sendJson(res, 429, { error: 'Too many requests. Wait a minute before trying again.' });
+    }
+    try {
+      const body = await readJson(req);
+      const result = await generate(body);
+      return sendJson(res, 200, result);
+    } catch (reason) {
+      const status = reason instanceof HttpError ? reason.status : 500;
+      const message = reason instanceof HttpError ? reason.message : 'The diagram service encountered an unexpected error.';
+      return sendJson(res, status, { error: message });
+    }
   }
-  try {
-    const body = await readJson(req);
-    const result = await generate(body);
-    return sendJson(res, 200, result);
-  } catch (reason) {
-    const status = reason instanceof HttpError ? reason.status : 500;
-    const message = reason instanceof HttpError ? reason.message : 'The diagram service encountered an unexpected error.';
-    return sendJson(res, status, { error: message });
+  if (PRODUCTION && (req.method === 'GET' || req.method === 'HEAD')) {
+    try {
+      return await serveStatic(req, res);
+    } catch (reason) {
+      console.error('Static request failed:', reason);
+      if (res.headersSent) return res.destroy(reason);
+      return sendJson(res, 500, { error: 'The requested file could not be served.' });
+    }
   }
+  return sendJson(res, 404, { error: 'Endpoint not found.' });
 });
 
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65_535) {
+  throw new Error('PORT must be a valid TCP port number.');
+}
+
 server.listen(PORT, HOST, () => {
-  console.log(`ArchSlide Gemini API (${GEMINI_MODEL}) listening at http://${HOST}:${PORT}`);
+  console.log(`ArchSlide (${GEMINI_MODEL}) listening at http://${HOST}:${PORT}`);
 });

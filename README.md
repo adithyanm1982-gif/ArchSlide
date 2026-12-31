@@ -20,7 +20,15 @@ Run these commands in two terminals from the project root:
 
     npm run dev
 
-The Gemini server listens only on `127.0.0.1:8787`; Vite proxies `/api` to it. The model defaults to `gemini-3.5-flash-lite` and can be changed with `GEMINI_MODEL`.
+Locally, the Gemini server listens only on `127.0.0.1:8787`; Vite proxies `/api` to it. The model defaults to `gemini-3.5-flash-lite` and can be changed with `GEMINI_MODEL`.
+
+## Deploy to Render
+
+This repository includes `render.yaml` for a single Node web service. Render runs `npm ci && npm run build`, then starts `npm run server`. The Node server serves the built `dist/` app and `/api/generate` from the same origin; Render supplies `PORT`, and the service binds to `0.0.0.0`.
+
+Create the Blueprint from this repository in Render. Set the required `GEMINI_API_KEY` secret when prompted. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`; change it in the Render service environment only if you want another supported model. Do not set either variable with a `VITE_` prefix. Do not add a manual `PORT` value; Render provides it.
+
+The deployed service is public and does not provide user authentication. The API has an in-memory per-client rate limit and request-size limits, which are abuse controls, not production authentication or a distributed quota system.
 
 ## Generate diagrams
 
@@ -60,7 +68,7 @@ Install Playwright Chromium once if it is not already available:
 
 The frontend sends `POST /api/generate` with `{ prompt, context?, currentCode?, repairError?, referenceImage? }`; the server responds with `{ "title": "...", "code": "..." }`. The title is empty unless requested, and older code-only responses remain accepted. The API key is read from the server process environment by dotenv loading the project `.env`. `.env` is ignored by Git; `.env.example` contains placeholders only.
 
-The local server uses Node's built-in HTTP server and `fetch`, a request-body cap, 10 requests/minute per observed IP, and an upstream timeout. It has no CORS configuration because local frontend requests use the Vite proxy. This loopback-only example is not production authentication or a distributed rate limiter.
+The server uses Node's built-in HTTP server and `fetch`, a request-body cap, 10 requests/minute per client IP, and an upstream timeout. In Render production mode it serves only built frontend files and uses the first `X-Forwarded-For` address for rate limiting, as recommended by Render. It has no CORS configuration because the frontend and API are same-origin.
 
 ## Rendering and security
 
