@@ -170,7 +170,7 @@ npm run dev
 **Adithya N M, Software Developer**
 
 * GitHub: [@adithyanm1982-gif](https://github.com/adithyanm1982-gif)
-* LinkedIn: [adithya-n-m-a397a837a](https://www.google.com/search?q=https://www.linkedin.com/in/adithya-n-m-a397a837a)
+* LinkedIn: [adithya-n-m-a397a837a](https://www.linkedin.com/in/adithya-n-m-a397a837a/)
 
 ---
 
